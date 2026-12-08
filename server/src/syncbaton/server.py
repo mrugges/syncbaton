@@ -153,9 +153,9 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and segments == ["info"]:
             return self._info(user)
         if method == "GET" and segments == ["events"]:
-            return self._events(query)
+            return self._events(query, user)
         if len(segments) >= 3 and segments[0] == "folders" and segments[2] == "projects":
-            folder = self.app.folder(segments[1])
+            folder = self.app.folder(segments[1], user)
             if folder is None:
                 raise not_found()
             if method == "GET" and len(segments) == 3:
@@ -168,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
         return 200, {
             "user": user,
             "device_id": self.app.device_id(),
-            "folders": [{"id": f.id} for f in self.app.config.folders],
+            "folders": [{"id": f.id} for f in self.app.folders_for(user)],
             "stale_after_seconds": self.app.config.stale_after,
         }
 
@@ -223,12 +223,13 @@ class Handler(BaseHTTPRequestHandler):
         since = None if err.since is None else format_time(err.since)
         return ApiError(409, code, holder=err.holder, since=since)
 
-    def _events(self, query: dict[str, list[str]]) -> Response:
+    def _events(self, query: dict[str, list[str]], user: str) -> Response:
         store = self.app.store
         latest = store.latest_event_id()
         since = _int_param(query, "since", latest)
         wait = min(_int_param(query, "wait", DEFAULT_WAIT), MAX_WAIT)
-        events = store.wait_for_events(since, wait)
+        folders = [f.id for f in self.app.folders_for(user)]
+        events = store.wait_for_events(since, wait, folders)
         last_id = events[-1]["id"] if events else min(since, store.latest_event_id())
         return 200, {"events": events, "last_id": last_id}
 

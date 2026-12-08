@@ -5,10 +5,11 @@ read-modify-write that runs inside ``transaction()`` is atomic. The same conditi
 long-polling readers when an event is added.
 """
 
+import json
 import logging
 import sqlite3
 import threading
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Collection, Generator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -135,10 +136,14 @@ class Store:
             event[column] = row[column]
         return event
 
-    def events_after(self, since: int) -> list[Event]:
+    def events_after(self, since: int, folders: Collection[str] | None = None) -> list[Event]:
+        allowed = None if folders is None else json.dumps(list(folders))
         with self._cond:
             rows = self._conn.execute(
-                "SELECT * FROM events WHERE id > ? ORDER BY id LIMIT ?", (since, EVENT_PAGE)
+                "SELECT * FROM events WHERE id > ?"
+                " AND (? IS NULL OR folder IN (SELECT value FROM json_each(?)))"
+                " ORDER BY id LIMIT ?",
+                (since, allowed, allowed, EVENT_PAGE),
             ).fetchall()
         return [self._event(row) for row in rows]
 
@@ -147,11 +152,14 @@ class Store:
             row = self._conn.execute("SELECT COALESCE(MAX(id), 0) AS id FROM events").fetchone()
         return int(row["id"])
 
-    def wait_for_events(self, since: int, timeout: float) -> list[Event]:
-        """Events after ``since``, waiting up to ``timeout`` seconds for the first one."""
+    def wait_for_events(
+        self, since: int, timeout: float, folders: Collection[str] | None = None
+    ) -> list[Event]:
+        """Events after ``since`` (in ``folders``, if given), waiting up to ``timeout`` seconds
+        for the first one."""
         with self._cond:
-            self._cond.wait_for(lambda: self.latest_event_id() > since, timeout)
-            return self.events_after(since)
+            self._cond.wait_for(lambda: bool(self.events_after(since, folders)), timeout)
+            return self.events_after(since, folders)
 
     def mark_conflict_reported(self, folder: str, path: str) -> bool:
         """Remember a conflict path. True the first time, False if it was already reported."""

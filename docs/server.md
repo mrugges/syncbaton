@@ -86,6 +86,12 @@ id = "music"
 path = "/srv/music"
 patterns = ["*.logicx"]
 
+[[folder]]
+id = "alex-private"
+path = "/srv/alex-private"
+patterns = ["*.logicx"]
+users = ["alex"]
+
 [users]
 alex = "<sha256 hex of alex's token>"
 sam = "<sha256 hex of sam's token>"
@@ -104,6 +110,7 @@ webhook_url = "https://hooks.example/syncbaton"
 | `[[folder]].id` | required | Syncthing folder ID. Also the `{folder}` in API URLs. Must be unique and contain no `/`. |
 | `[[folder]].path` | required | Where that folder lives on this machine. Must exist. |
 | `[[folder]].patterns` | required | Globs (`fnmatch`, case-sensitive) matched against top-level entries of the folder. A match, directory or file, is a project. |
+| `[[folder]].users` | every user | Names from `[users]` who may use the folder. Everyone else gets `404` for it, does not see it in `/info` and gets none of its events. |
 | `[users]` | empty | User name to sha256 hex of that user's token. |
 | `[notify].ntfy_url` | | Each event is POSTed here as a plain-text message with a `Title` header. |
 | `[notify].webhook_url` | | Each event is POSTed here as the event JSON from the API. |
@@ -122,7 +129,8 @@ Things to know:
   pages of 5000 entries, because Syncthing returns only the first 65536 entries when no page size
   is given.
 - Notification failures are logged and ignored; they never fail a request.
-- ntfy and webhook messages contain user names, project names and check-in notes. Use a
+- ntfy and webhook messages contain user names, project names and check-in notes of every
+  folder, whatever its `users`. Use a
   self-hosted or access-controlled ntfy topic and treat the topic URL (and the webhook URL) as a
   secret.
 - Stale detection compares the heartbeat with the server's wall clock. A large clock jump forward
@@ -182,9 +190,9 @@ on the open internet as is. Pick one:
 
 ## Security notes
 
-- A token authorizes every action for that user in every configured folder. There are no
-  per-folder permissions. Anyone holding a token can check projects out and in as that user and
-  take over stale locks.
+- A token authorizes every action for that user in every folder they may use: every folder,
+  unless a folder's `users` lists who may. Anyone holding a token can check projects out and in as
+  that user and take over stale locks.
 - The server reads the synced folders (to list projects and scan for conflicts) and never writes
   to them. Run it as a user with read access only, as in the systemd example.
 - The Syncthing API key gives full control of Syncthing. Keep its file readable only by the user

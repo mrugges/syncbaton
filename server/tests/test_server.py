@@ -250,9 +250,9 @@ def test_events_wait_is_capped_at_60_not_rejected(api, app, monkeypatch):
     waits = []
     real = app.store.wait_for_events
 
-    def spy(since, timeout):
+    def spy(since, timeout, folders):
         waits.append(timeout)
-        return real(since, timeout)
+        return real(since, timeout, folders)
 
     monkeypatch.setattr(app.store, "wait_for_events", spy)
     app.store.add_event("checkout", "music", "x", "alex", "2027-01-15T08:00:00Z")
@@ -265,9 +265,9 @@ def test_long_poll_wakes_promptly(api, app, monkeypatch):
     blocked = threading.Event()
     real = app.store.wait_for_events
 
-    def spy(since, timeout):
+    def spy(since, timeout, folders):
         blocked.set()
-        return real(since, timeout)
+        return real(since, timeout, folders)
 
     monkeypatch.setattr(app.store, "wait_for_events", spy)
     got = {}
