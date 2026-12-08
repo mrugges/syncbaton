@@ -291,7 +291,7 @@ final class AppModel {
 
     var statusSymbol: String {
         if !warnings.isEmpty { return "exclamationmark.triangle.fill" }
-        if connectionError != nil { return "wifi.exclamationmark" }
+        if connectionError != nil { return "exclamationmark.arrow.triangle.2.circlepath" }
         return "arrow.triangle.2.circlepath"
     }
 }
