@@ -33,7 +33,11 @@ struct MenuView: View {
                         Divider()
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    listHeight = $0
+                }
             }
             .frame(height: min(listHeight, Self.maxListHeight))
             HStack {
