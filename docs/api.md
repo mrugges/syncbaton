@@ -34,6 +34,9 @@ No auth. `200 {"ok": true}`.
 
 `device_id` is `null` while the server cannot reach its Syncthing; ask again later.
 
+`folders` lists only the folders this user may use; see `[[folder]].users` in
+[server.md](server.md#configuration).
+
 ### `GET /folders/{folder}/projects`
 `200 {"projects": [Project, ...]}` sorted by name, where
 
@@ -69,7 +72,7 @@ The server asks its Syncthing `GET /rest/db/need?folder=<id>` and, if any path i
 project, records `last_checkin`, `200 Project` (now free).
 
 ### `GET /events?since=<id>&wait=<seconds>`
-Long poll. Returns as soon as there are events with `id > since`, or after `wait` seconds (max 60,
+Long poll. Returns as soon as there are events with `id > since` in folders this user may use, or after `wait` seconds (max 60,
 default 30) with an empty list. `since` defaults to the latest id (so a new client gets only new
 events). `since` and `wait` are non-negative integers, else `400`; a larger `wait` is capped at 60. At most 500 events are returned per call; `last_id` is the id of the last one returned. When the list is empty it is `min(since, latest id)`: normally `since` itself, but if the client's `since` is ahead of the server (state was reset) it is the server's latest id, so the next poll does not wait for ids that will never come. Pass it as the next `since`. `200 {"events": [Event, ...], "last_id": 42}`, where
 
