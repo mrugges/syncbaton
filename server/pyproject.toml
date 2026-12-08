@@ -1,6 +1,6 @@
 [project]
 name = "syncbaton"
-version = "0.1.0"
+version = "0.2.0"
 description = "Check-out / check-in locking for projects in Syncthing-synced folders"
 requires-python = ">=3.11"
 license = "MIT"
