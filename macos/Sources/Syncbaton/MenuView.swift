@@ -4,6 +4,8 @@ import SyncbatonCore
 struct MenuView: View {
     @Bindable var model: AppModel
     @Environment(\.openWindow) private var openWindow
+    @State private var listHeight: CGFloat = 0
+    private static let maxListHeight: CGFloat = 480
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -15,19 +17,29 @@ struct MenuView: View {
             if let error = model.localError {
                 Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.orange).font(.callout)
             }
-            ForEach(model.info?.folders ?? []) { folder in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(folder.id).font(.headline)
-                    let list = model.projects[folder.id] ?? []
-                    if list.isEmpty {
-                        Text("No projects").foregroundStyle(.secondary).font(.callout)
-                    }
-                    ForEach(list) { project in
-                        ProjectRow(model: model, folder: folder.id, project: project)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(model.info?.folders ?? []) { folder in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(folder.id).font(.headline)
+                            let list = model.projects[folder.id] ?? []
+                            if list.isEmpty {
+                                Text("No projects").foregroundStyle(.secondary).font(.callout)
+                            }
+                            ForEach(list) { project in
+                                ProjectRow(model: model, folder: folder.id, project: project)
+                            }
+                        }
+                        Divider()
                     }
                 }
-                Divider()
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    listHeight = $0
+                }
             }
+            .frame(height: min(listHeight, Self.maxListHeight))
             HStack {
                 Button("Refresh") { Task { await model.refresh() } }
                 Button("Settings…") {
