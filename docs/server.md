@@ -166,7 +166,8 @@ on the open internet as is. Pick one:
 - **Tailscale (or another WireGuard network).** Set `listen` to the machine's Tailscale address,
   for example `100.64.0.10:8790`, or keep `127.0.0.1:8790` and run
   `tailscale serve --bg 8790` to publish it inside the tailnet. Traffic between devices is
-  encrypted by Tailscale. Use ACLs to limit which devices can reach the port.
+  encrypted by Tailscale. Use ACLs to limit which devices can reach the port. In the app, use the
+  machine's `*.ts.net` name: macOS refuses plain http to Tailscale IPv4 addresses.
 - **TLS reverse proxy.** Bind syncbaton to `127.0.0.1` and put Caddy, nginx or Traefik in front.
   For long polling, allow responses to stay open for 60 seconds (nginx: `proxy_read_timeout 75s;`
   and `proxy_buffering off;`). Caddy:

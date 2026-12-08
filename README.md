@@ -37,7 +37,7 @@ and the other person can take it over. The previous holder is notified.
 
 See [docs/server.md](docs/server.md). You need the server URL, for example
 `https://syncbaton.example`, and one token per user. The app accepts plain `http://` only for this
-Mac, Tailscale addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) and `*.ts.net` names; any other server
+Mac, `*.ts.net` names and Tailscale IPv6 addresses (fd7a:115c:a1e0::/48); any other server
 needs `https://`, and Settings refuses to save otherwise.
 
 ### macOS app
