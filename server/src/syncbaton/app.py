@@ -40,7 +40,7 @@ class App:
         return [f for f in self.config.folders if f.allows(user)]
 
     def folder(self, folder_id: str, user: str) -> FolderConfig | None:
-        return next((f for f in self.folders_for(user) if f.id == folder_id), None)
+        return next((f for f in self.config.folders if f.id == folder_id and f.allows(user)), None)
 
     def device_id(self) -> str | None:
         """The server's Syncthing device ID, or None while Syncthing cannot be reached."""

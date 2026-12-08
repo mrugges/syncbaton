@@ -203,7 +203,7 @@ def _folder(raw: Any, seen: set[str]) -> FolderConfig:
     if users is not None and not (
         isinstance(users, list) and users and all(isinstance(u, str) and u for u in users)
     ):
-        msg = f"{where}: users must be a non-empty list of user names from [users]"
+        msg = f'{where}: users must be a non-empty list of names from [users], such as ["alex"]'
         raise ConfigError(msg)
     return FolderConfig(
         id=folder_id,
@@ -219,6 +219,9 @@ def _users(raw: Any) -> dict[str, str]:
         if not isinstance(digest, str) or not _HASH.fullmatch(digest):
             msg = f"[users] {name}: expected the sha256 hex of a token (64 lowercase hex digits)"
             raise ConfigError(msg)
+    if len(set(table.values())) < len(table):
+        msg = "[users]: two users have the same token hash; each user needs a token of their own"
+        raise ConfigError(msg)
     return dict(table)
 
 

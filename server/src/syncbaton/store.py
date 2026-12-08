@@ -137,29 +137,38 @@ class Store:
         return event
 
     def events_after(self, since: int, folders: Collection[str] | None = None) -> list[Event]:
-        allowed = None if folders is None else json.dumps(list(folders))
         with self._cond:
             rows = self._conn.execute(
-                "SELECT * FROM events WHERE id > ?"
-                " AND (? IS NULL OR folder IN (SELECT value FROM json_each(?)))"
-                " ORDER BY id LIMIT ?",
-                (since, allowed, allowed, EVENT_PAGE),
+                "SELECT * FROM events WHERE id > :since"
+                " AND (:folders IS NULL OR folder IN (SELECT value FROM json_each(:folders)))"
+                " ORDER BY id LIMIT :limit",
+                {"since": since, "folders": _folders_param(folders), "limit": EVENT_PAGE},
             ).fetchall()
         return [self._event(row) for row in rows]
 
-    def latest_event_id(self) -> int:
+    def latest_event_id(self, folders: Collection[str] | None = None) -> int:
         with self._cond:
-            row = self._conn.execute("SELECT COALESCE(MAX(id), 0) AS id FROM events").fetchone()
+            row = self._conn.execute(
+                "SELECT COALESCE(MAX(id), 0) AS id FROM events"
+                " WHERE :folders IS NULL OR folder IN (SELECT value FROM json_each(:folders))",
+                {"folders": _folders_param(folders)},
+            ).fetchone()
         return int(row["id"])
 
     def wait_for_events(
         self, since: int, timeout: float, folders: Collection[str] | None = None
     ) -> list[Event]:
-        """Events after ``since`` (in ``folders``, if given), waiting up to ``timeout`` seconds
+        """Events after ``since`` in ``folders`` (all if None), waiting up to ``timeout`` seconds
         for the first one."""
+        found: list[Event] = []
+
+        def ready() -> bool:
+            found[:] = self.events_after(since, folders)
+            return bool(found)
+
         with self._cond:
-            self._cond.wait_for(lambda: bool(self.events_after(since, folders)), timeout)
-            return self.events_after(since, folders)
+            self._cond.wait_for(ready, timeout)
+        return found
 
     def mark_conflict_reported(self, folder: str, path: str) -> bool:
         """Remember a conflict path. True the first time, False if it was already reported."""
@@ -168,3 +177,8 @@ class Store:
                 "INSERT OR IGNORE INTO conflicts (folder, path) VALUES (?, ?)", (folder, path)
             )
             return cursor.rowcount == 1
+
+
+def _folders_param(folders: Collection[str] | None) -> str | None:
+    """``:folders`` for the event queries: NULL for every folder, else a JSON list of names."""
+    return None if folders is None else json.dumps(list(folders))

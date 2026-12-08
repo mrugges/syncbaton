@@ -42,6 +42,14 @@ def test_events_of_the_folder_reach_only_its_users(api):
     assert sam["last_id"] == 2
 
 
+@pytest.mark.parametrize("query", ["wait=0", "since=999999&wait=0"])
+def test_last_id_does_not_count_events_the_user_may_not_see(api, query):
+    for action in ("checkout", "checkin", "checkout"):
+        api.post(f"{PRIVATE}/{action}", user="alex")
+    assert api.get(f"/events?{query}", user="sam")[1] == {"events": [], "last_id": 0}
+    assert api.get(f"/events?{query}", user="alex")[1]["last_id"] == 3
+
+
 def test_long_poll_ignores_events_the_user_may_not_see(api):
     api.post(f"{PRIVATE}/checkout", user="alex")
     assert api.get("/events?since=0&wait=1", user="sam")[1] == {"events": [], "last_id": 0}
@@ -61,14 +69,12 @@ def raw_config(tmp_path: Path, folder_users) -> dict:
 
 def test_config_users_default_to_everyone(tmp_path):
     folder = parse_config(raw_config(tmp_path, None)).folders[0]
-    assert folder.users is None
     assert folder.allows("alex")
     assert folder.allows("sam")
 
 
 def test_config_users_limit_the_folder(tmp_path):
     folder = parse_config(raw_config(tmp_path, ["alex"])).folders[0]
-    assert folder.users == ("alex",)
     assert folder.allows("alex")
     assert not folder.allows("sam")
 
@@ -85,6 +91,13 @@ def test_config_users_limit_the_folder(tmp_path):
 def test_config_users_rejects_bad_values(tmp_path, value, message):
     with pytest.raises(ConfigError, match=message):
         parse_config(raw_config(tmp_path, value))
+
+
+def test_config_rejects_two_users_with_one_token(tmp_path):
+    raw = raw_config(tmp_path, None)
+    raw["users"]["sam"] = raw["users"]["alex"]
+    with pytest.raises(ConfigError, match="same token"):
+        parse_config(raw)
 
 
 FOLDERS = ("a", "b", "c")

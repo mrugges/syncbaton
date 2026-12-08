@@ -225,12 +225,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _events(self, query: dict[str, list[str]], user: str) -> Response:
         store = self.app.store
-        latest = store.latest_event_id()
+        folders = [f.id for f in self.app.folders_for(user)]
+        latest = store.latest_event_id(folders)
         since = _int_param(query, "since", latest)
         wait = min(_int_param(query, "wait", DEFAULT_WAIT), MAX_WAIT)
-        folders = [f.id for f in self.app.folders_for(user)]
         events = store.wait_for_events(since, wait, folders)
-        last_id = events[-1]["id"] if events else min(since, store.latest_event_id())
+        last_id = events[-1]["id"] if events else min(since, store.latest_event_id(folders))
         return 200, {"events": events, "last_id": last_id}
 
 
